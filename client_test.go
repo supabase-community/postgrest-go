@@ -378,3 +378,16 @@ func TestClient_Rpc_HeadWithQueryParams(t *testing.T) {
 		assert.Equal(t, 200, response.Status)
 	}
 }
+
+func TestClient_RpcWithContext_Canceled(t *testing.T) {
+	c := createClient(t)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // immediately cancel
+
+	_, err := c.RpcWithContext(ctx, "test_function", "", map[string]interface{}{
+		"a": 1,
+	})
+
+	assert.Error(t, err)
+}
