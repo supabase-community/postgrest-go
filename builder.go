@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -92,6 +93,15 @@ func (b *Builder[T]) SetHeader(name, value string) *Builder[T] {
 
 // Execute executes the query and returns the response
 func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error) {
+	if b.client == nil {
+		return nil, errors.New("postgrest: client is nil")
+	}
+	if b.client.ClientError != nil {
+		return nil, b.client.ClientError
+	}
+	if b.client.session == nil {
+		return nil, errors.New("postgrest: client session is nil")
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}

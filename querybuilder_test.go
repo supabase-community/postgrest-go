@@ -322,3 +322,36 @@ func TestQueryBuilder_Delete(t *testing.T) {
 		assert.NotNil(t, response)
 	}
 }
+
+func TestQueryBuilder_NilClientAndTransport(t *testing.T) {
+	t.Run("client with ClientError and nil Transport", func(t *testing.T) {
+		c := NewClient("http://[::1", "", nil)
+		assert.Error(t, c.ClientError)
+
+		qb := NewQueryBuilder[map[string]interface{}](c, "users")
+		assert.NotNil(t, qb)
+
+		resp, err := qb.Select("*", nil).Execute(context.Background())
+		assert.Nil(t, resp)
+		assert.ErrorIs(t, err, c.ClientError)
+	})
+
+	t.Run("nil client", func(t *testing.T) {
+		qb := NewQueryBuilder[map[string]interface{}](nil, "users")
+		assert.NotNil(t, qb)
+
+		resp, err := qb.Select("*", nil).Execute(context.Background())
+		assert.Nil(t, resp)
+		assert.Error(t, err)
+	})
+
+	t.Run("client with nil session", func(t *testing.T) {
+		c := &Client{}
+		qb := NewQueryBuilder[map[string]interface{}](c, "users")
+		assert.NotNil(t, qb)
+
+		resp, err := qb.Select("*", nil).Execute(context.Background())
+		assert.Nil(t, resp)
+		assert.Error(t, err)
+	})
+}
