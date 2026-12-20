@@ -19,24 +19,30 @@ type QueryBuilder[T any] struct {
 
 // NewQueryBuilder creates a new QueryBuilder instance
 func NewQueryBuilder[T any](client *Client, relation string) *QueryBuilder[T] {
-	baseURL := client.Transport.baseURL
-	queryURL := baseURL.JoinPath(relation)
-
+	var (
+		baseURL url.URL
+		schema  string
+	)
 	headers := make(http.Header)
-	if client.Transport != nil {
-		client.Transport.mu.RLock()
-		for key, values := range client.Transport.header {
-			for _, val := range values {
-				headers.Add(key, val)
+	if client != nil {
+		schema = client.schemaName
+		if client.Transport != nil {
+			baseURL = client.Transport.baseURL
+			client.Transport.mu.RLock()
+			for key, values := range client.Transport.header {
+				for _, val := range values {
+					headers.Add(key, val)
+				}
 			}
+			client.Transport.mu.RUnlock()
 		}
-		client.Transport.mu.RUnlock()
 	}
+	queryURL := baseURL.JoinPath(relation)
 
 	return &QueryBuilder[T]{
 		url:     queryURL,
 		headers: headers,
-		schema:  client.schemaName,
+		schema:  schema,
 		client:  client,
 	}
 }
