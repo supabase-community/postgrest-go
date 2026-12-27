@@ -311,6 +311,12 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
     						return nil, fmt.Errorf("error marshaling maybeSingle item: %w", err)
 						}
 
+						// Select() yields a slice type, which takes the one-row array as is
+						tType := reflect.TypeOf(response.Data)
+						if tType != nil && tType.Kind() == reflect.Slice {
+							itemBytes = bodyBytes
+						}
+
 						if err := json.Unmarshal(itemBytes, &response.Data); err != nil {
     						return nil, fmt.Errorf("error unmarshaling maybeSingle item: %w", err)
 						}
