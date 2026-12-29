@@ -3,7 +3,9 @@ package postgrest
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jarcoal/httpmock"
@@ -353,5 +355,40 @@ func TestQueryBuilder_NilClientAndTransport(t *testing.T) {
 		resp, err := qb.Select("*", nil).Execute(context.Background())
 		assert.Nil(t, resp)
 		assert.Error(t, err)
+	})
+
+	t.Run("query succeeds after failed ping and successful retry", func(t *testing.T) {
+		var pingCount atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/" {
+				if pingCount.Add(1) == 1 {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			assert.Equal(t, "/users", r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`[{"id":1,"name":"alice"}]`))
+		}))
+		defer srv.Close()
+
+		c := NewClient(srv.URL, "", nil)
+		assert.NoError(t, c.ClientError)
+
+		assert.False(t, c.Ping())
+		assert.Error(t, c.ClientError)
+
+		assert.True(t, c.Ping())
+
+		resp, err := c.From("users").Select("*", nil).Execute(context.Background())
+		assert.NoError(t, err)
+		if assert.NotNil(t, resp) {
+			assert.Equal(t, http.StatusOK, resp.Status)
+			assert.Len(t, resp.Data, 1)
+			assert.Equal(t, "alice", resp.Data[0]["name"])
+		}
 	})
 }

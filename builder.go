@@ -96,10 +96,10 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 	if b.client == nil {
 		return nil, errors.New("postgrest: client is nil")
 	}
-	if b.client.ClientError != nil {
-		return nil, b.client.ClientError
-	}
 	if b.client.session == nil {
+		if b.client.ClientError != nil {
+			return nil, b.client.ClientError
+		}
 		return nil, errors.New("postgrest: client session is nil")
 	}
 	if ctx == nil {
