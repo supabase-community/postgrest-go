@@ -406,14 +406,17 @@ docker-compose down
 The integration tests cover:
 
 - ✅ Basic SELECT queries
-- ✅ Filtering (Eq, In, Like, etc.)
+- ✅ Filtering (comparison, pattern, range, array, JSON and text search operators)
 - ✅ Ordering and limiting
 - ✅ Single and MaybeSingle results
-- ✅ INSERT operations
+- ✅ INSERT and UPSERT operations
 - ✅ UPDATE operations
 - ✅ DELETE operations
 - ✅ RPC (Remote Procedure Calls)
 - ✅ Schema switching
+- ✅ JWT authentication
+- ✅ Row counts
+- ✅ CSV, Explain, Rollback and MaxAffected
 - ✅ Complex queries with multiple filters
 - ✅ Error handling
 - ✅ Relationships and joins
