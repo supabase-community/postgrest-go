@@ -376,17 +376,17 @@ Integration tests use [testcontainers-go](https://github.com/testcontainers/test
 Integration tests will automatically use testcontainers to start PostgreSQL and PostgREST containers:
 
 ```bash
-go test -v -run TestIntegration
+go test -v -tags integration -run TestIntegration
 ```
 
 **Option 2: Using Existing Services**
 
-If you have a running PostgREST instance, you can use it instead:
+If you have a running PostgREST instance, you can use it instead. It needs the test database from the `test` folder and the settings from `docker-compose.yaml`:
 
 ```bash
 export POSTGREST_URL=http://localhost:3000
 export USE_TESTCONTAINERS=false
-go test -v -run TestIntegration
+go test -v -tags integration -run TestIntegration
 ```
 
 **Option 3: Using Docker Compose**
@@ -397,7 +397,7 @@ You can also use the provided `docker-compose.yaml` to start services manually:
 docker-compose up -d
 export POSTGREST_URL=http://localhost:3000
 export USE_TESTCONTAINERS=false
-go test -v -run TestIntegration
+go test -v -tags integration -run TestIntegration
 docker-compose down
 ```
 

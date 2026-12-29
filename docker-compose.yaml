@@ -1,7 +1,7 @@
 version: "3"
 services:
   rest:
-    image: postgrest/postgrest:latest
+    image: postgrest/postgrest:v14.18
     ports:
       - "127.0.0.1:3000:3000"
     environment:
@@ -9,10 +9,12 @@ services:
       PGRST_DB_SCHEMA: public, personal
       PGRST_DB_ANON_ROLE: postgres
       PGRST_JWT_SECRET: "reallyreallyreallyreallyverysafe"
+      PGRST_DB_PLAN_ENABLED: "true"
+      PGRST_DB_TX_END: commit-allow-override
     depends_on:
       - db
   db:
-    image: postgres:14
+    image: postgres:17
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

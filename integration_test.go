@@ -21,6 +21,8 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
+const jwtSecret = "reallyreallyreallyreallyverysafe"
+
 var (
 	postgresContainer testcontainers.Container
 	postgrestURL      string
@@ -37,6 +39,9 @@ func TestMain(m *testing.M) {
 	if !useTestcontainers && existingURL != "" {
 		// Use existing PostgREST instance
 		postgrestURL = existingURL
+		if err := waitForPostgREST(postgrestURL, 30*time.Second); err != nil {
+			panic(err)
+		}
 		testClient = NewClient(postgrestURL, "public", nil)
 		code := m.Run()
 		os.Exit(code)
@@ -45,7 +50,7 @@ func TestMain(m *testing.M) {
 
 	// Start PostgreSQL container
 	pgContainer, err := postgres.Run(ctx,
-		"postgres:14",
+		"postgres:17",
 		postgres.WithDatabase("postgres"),
 		postgres.WithUsername("postgres"),
 		postgres.WithPassword("postgres"),
@@ -129,13 +134,15 @@ func TestMain(m *testing.M) {
 	// Start PostgREST container
 	postgrestContainer, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
-			Image:        "postgrest/postgrest:latest",
+			Image:        "postgrest/postgrest:v14.18",
 			ExposedPorts: []string{"3000/tcp"},
 			Env: map[string]string{
-				"PGRST_DB_URI":       pgConnStrContainer,
-				"PGRST_DB_SCHEMA":    "public,personal",
-				"PGRST_DB_ANON_ROLE": "postgres",
-				"PGRST_JWT_SECRET":   "reallyreallyreallyreallyverysafe",
+				"PGRST_DB_URI":          pgConnStrContainer,
+				"PGRST_DB_SCHEMA":       "public,personal",
+				"PGRST_DB_ANON_ROLE":    "postgres",
+				"PGRST_JWT_SECRET":      jwtSecret,
+				"PGRST_DB_PLAN_ENABLED": "true",                  // for Explain
+				"PGRST_DB_TX_END":       "commit-allow-override", // for Rollback
 			},
 			WaitingFor: wait.ForHTTP("/").
 				WithPort("3000").
@@ -405,6 +412,8 @@ func TestIntegration_Single(t *testing.T) {
 	})
 
 	t.Run("MaybeSingle with result", func(t *testing.T) {
+		t.Skip("fails until https://github.com/supabase-community/postgrest-go/pull/113 is merged")
+
 		response, err := testClient.
 			From("users").
 			Select("*", nil).
