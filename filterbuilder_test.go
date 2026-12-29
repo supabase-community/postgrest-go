@@ -2,6 +2,7 @@ package postgrest
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -818,6 +819,30 @@ func TestBuilder_Execute_MaybeSingleRowIntoSliceType(t *testing.T) {
 	if assert.NotNil(t, response) {
 		assert.Nil(t, response.Error)
 		assert.Equal(t, []map[string]interface{}{{"id": float64(1), "name": "sean"}}, response.Data)
+	}
+}
+
+func TestBuilder_Execute_MaybeSingleRowIntoRawMessage(t *testing.T) {
+	c := NewClient("http://localhost:3000", "", nil)
+	c.session = &http.Client{
+		Transport: roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: 200,
+				Status:     "200 OK",
+				Body:       io.NopCloser(strings.NewReader(`[{"id":1}]`)),
+				Header:     make(http.Header),
+			}, nil
+		}),
+	}
+
+	builder := NewBuilder[json.RawMessage](c, "GET", &url.URL{Scheme: "http", Host: "localhost:3000", Path: "/users"}, nil)
+	builder.isMaybeSingle = true
+	response, err := builder.Execute(context.Background())
+
+	assert.NoError(t, err)
+	if assert.NotNil(t, response) {
+		assert.Nil(t, response.Error)
+		assert.JSONEq(t, `{"id":1}`, string(response.Data))
 	}
 }
 
