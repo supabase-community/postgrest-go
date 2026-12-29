@@ -292,7 +292,7 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 				}
 			} else if b.isMaybeSingle {
 				// Handle maybeSingle case
-				var arr []interface{}
+				var arr []json.RawMessage
 				if err := json.Unmarshal(bodyBytes, &arr); err == nil {
 					if len(arr) > 1 {
 						response.Error = NewPostgrestError(
@@ -305,10 +305,13 @@ func (b *Builder[T]) Execute(ctx context.Context) (*PostgrestResponse[T], error)
 						response.StatusText = "Not Acceptable"
 						return response, nil
 					} else if len(arr) == 1 {
-						// Unmarshal single item
-						itemBytes, err := json.Marshal(arr[0])
-						if err != nil {
-    						return nil, fmt.Errorf("error marshaling maybeSingle item: %w", err)
+						// Select() yields a slice type, which takes the one-row array as is.
+						// Types that decode themselves, such as json.RawMessage, get the row.
+						itemBytes := []byte(arr[0])
+						_, isUnmarshaler := any(&response.Data).(json.Unmarshaler)
+						tType := reflect.TypeOf(response.Data)
+						if !isUnmarshaler && tType != nil && tType.Kind() == reflect.Slice {
+							itemBytes = bodyBytes
 						}
 
 						if err := json.Unmarshal(itemBytes, &response.Data); err != nil {
