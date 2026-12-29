@@ -262,10 +262,7 @@ func (f *FilterBuilder[T]) Or(filters string, opts *OrOptions) *FilterBuilder[T]
 		key = opts.ReferencedTable + ".or"
 	}
 
-	query := f.url.Query()
-	query.Set(key, fmt.Sprintf("(%s)", filters))
-	f.url.RawQuery = query.Encode()
-	return f
+	return f.appendFilter(key, fmt.Sprintf("(%s)", filters))
 }
 
 // Embed TransformBuilder methods

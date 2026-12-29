@@ -546,6 +546,15 @@ func TestFilterAppend(t *testing.T) {
 			},
 		},
 		{
+			name: "Chained Or filters are all kept",
+			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
+				return fb.Or("status.eq.ONLINE,status.eq.OFFLINE", nil).Or("age.lt.18,age.gt.65", nil)
+			},
+			expected: url.Values{
+				"or": {"(status.eq.ONLINE,status.eq.OFFLINE)", "(age.lt.18,age.gt.65)"},
+			},
+		},
+		{
 			name: "Range filters on same column",
 			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
 				return fb.RangeGt("period", "[2022-01-01,2022-12-31]").RangeLt("period", "[2023-01-01,2023-12-31]")
