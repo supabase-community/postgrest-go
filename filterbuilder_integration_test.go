@@ -100,12 +100,16 @@ func TestIntegration_FilterOperators(t *testing.T) {
 		}, []string{"supabot", "dragarcia"}},
 
 		{"TextSearch", func(q usersQuery) usersQuery {
-			return q.TextSearch("catchphrase", "fat & cats", nil)
+			return q.TextSearch("catchphrase", "fat & cats", &TextSearchOptions{Config: "english"})
 		}, []string{"supabot"}},
-		{"TextSearch with config", func(q usersQuery) usersQuery {
-			// Unlike the default config, "simple" doesn't reduce "cats" to "cat".
+		{"TextSearch with another config", func(q usersQuery) usersQuery {
+			// Unlike "english", "simple" doesn't reduce "cats" to "cat".
 			return q.TextSearch("catchphrase", "fat & cats", &TextSearchOptions{Config: "simple"})
 		}, nil},
+		{"TextSearch without options", func(q usersQuery) usersQuery {
+			// These words match with any default_text_search_config.
+			return q.TextSearch("catchphrase", "fat & cat", nil)
+		}, []string{"supabot"}},
 		{"TextSearch plain", func(q usersQuery) usersQuery {
 			return q.TextSearch("catchphrase", "fat cat", &TextSearchOptions{Type: "plain"})
 		}, []string{"supabot"}},

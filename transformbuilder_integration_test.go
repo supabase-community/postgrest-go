@@ -116,7 +116,7 @@ func TestIntegration_SingleRowCount(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Single returns an error without exactly one row", func(t *testing.T) {
-		for _, pattern := range []string{"unknown", "%"} {
+		for _, pattern := range []string{uniqueUsername(t, "missing"), "%"} {
 			_, err := testClient.From("users").Select("username", nil).Like("username", pattern).Single().Execute(ctx)
 
 			var postgrestErr *PostgrestError
@@ -126,7 +126,7 @@ func TestIntegration_SingleRowCount(t *testing.T) {
 	})
 
 	t.Run("MaybeSingle accepts no rows", func(t *testing.T) {
-		response, err := testClient.From("users").Select("username", nil).Eq("username", "unknown").MaybeSingle().Execute(ctx)
+		response, err := testClient.From("users").Select("username", nil).Eq("username", uniqueUsername(t, "missing")).MaybeSingle().Execute(ctx)
 
 		requireSuccess(t, response, err)
 		assert.Empty(t, response.Data)
@@ -157,7 +157,7 @@ func TestIntegration_SingleRowCount(t *testing.T) {
 		requireSuccess(t, found, err)
 		assert.Equal(t, row{"status": "OFFLINE"}, found.Data)
 
-		missing, err := update("unknown").Execute(ctx)
+		missing, err := update(username + "_missing").Execute(ctx)
 		requireSuccess(t, missing, err)
 		assert.Nil(t, missing.Data)
 	})
