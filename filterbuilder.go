@@ -107,12 +107,14 @@ func (f *FilterBuilder[T]) Is(column string, value interface{}) *FilterBuilder[T
 
 // In matches only rows where column is included in the values array
 func (f *FilterBuilder[T]) In(column string, values []interface{}) *FilterBuilder[T] {
-	postgrestReservedCharsRegexp := regexp.MustCompile(`[,()]`)
+	postgrestReservedCharsRegexp := regexp.MustCompile(`[,()"\\]`)
+	// Inside a quoted value, PostgREST expects " and \ to be escaped with a backslash.
+	quotedValueEscaper := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 	var cleanedValues []string
 	for _, v := range values {
 		valStr := fmt.Sprintf("%v", v)
 		if postgrestReservedCharsRegexp.MatchString(valStr) {
-			cleanedValues = append(cleanedValues, fmt.Sprintf(`"%s"`, valStr))
+			cleanedValues = append(cleanedValues, fmt.Sprintf(`"%s"`, quotedValueEscaper.Replace(valStr)))
 		} else {
 			cleanedValues = append(cleanedValues, valStr)
 		}
