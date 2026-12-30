@@ -389,5 +389,5 @@ func TestClient_RpcWithContext_Canceled(t *testing.T) {
 		"a": 1,
 	})
 
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, context.Canceled)
 }
