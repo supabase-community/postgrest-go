@@ -432,6 +432,15 @@ func TestFilterAppend(t *testing.T) {
 			},
 		},
 		{
+			name: "In filter escapes double quotes and backslashes",
+			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
+				return fb.In("id", []interface{}{`a"b`, `a,"b`, `c\d`, "plain"})
+			},
+			expected: url.Values{
+				"id": {`in.("a\"b","a,\"b","c\\d",plain)`},
+			},
+		},
+		{
 			name: "Contains filter followed by another filter",
 			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
 				return fb.Contains("tags", []interface{}{"golang", "postgres"}).Overlaps("tags", []interface{}{"javascript"})
