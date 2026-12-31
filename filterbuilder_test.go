@@ -471,6 +471,35 @@ func TestFilterAppend(t *testing.T) {
 			},
 		},
 		{
+			name: "Overlaps typed slices are not dropped",
+			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
+				return fb.Overlaps("tags", []string{"go", "sql"}).Overlaps("numbers", []int{3, 5})
+			},
+			expected: url.Values{
+				"tags":    {"ov.{go,sql}"},
+				"numbers": {"ov.{3,5}"},
+			},
+		},
+		{
+			name: "Filter accepts negated, modified and regex operators",
+			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
+				return fb.Filter("id", "not.eq", "1").
+					Filter("name", "match", "^a").
+					Filter("email", "imatch", "@test").
+					Filter("age", "isdistinct", "25").
+					Filter("status", "like(any)", "{a*,b*}").
+					Filter("bio", "not.fts(english)", "cat")
+			},
+			expected: url.Values{
+				"id":     {"not.eq.1"},
+				"name":   {"match.^a"},
+				"email":  {"imatch.@test"},
+				"age":    {"isdistinct.25"},
+				"status": {"like(any).{a*,b*}"},
+				"bio":    {"not.fts(english).cat"},
+			},
+		},
+		{
 			name: "Overlaps unsupported type is ignored",
 			build: func(fb *FilterBuilder[[]map[string]interface{}]) *FilterBuilder[[]map[string]interface{}] {
 				return fb.Overlaps("metadata", map[string]interface{}{"role": "admin"}).Eq("status", "active")
