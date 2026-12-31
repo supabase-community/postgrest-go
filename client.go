@@ -262,9 +262,10 @@ func (t *transport) SetHeaders(headers map[string]string) {
 
 func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	t.mu.RLock()
+	// Headers already on the request win over the client defaults.
 	for headerName, values := range t.header {
-		for _, val := range values {
-			req.Header.Add(headerName, val)
+		if _, ok := req.Header[headerName]; !ok {
+			req.Header[headerName] = append([]string(nil), values...)
 		}
 	}
 	t.mu.RUnlock()
