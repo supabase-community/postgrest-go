@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 )
@@ -14,7 +15,7 @@ type FilterBuilder[T any] struct {
 	*Builder[T]
 }
 
-var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "is", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
+var filterOperators = []string{"eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "match", "imatch", "is", "isdistinct", "in", "cs", "cd", "sl", "sr", "nxl", "nxr", "adj", "ov", "fts", "plfts", "phfts", "wfts"}
 
 func (f *FilterBuilder[T]) appendFilter(column, filterValue string) *FilterBuilder[T] {
 	query := f.url.Query()
@@ -23,7 +24,13 @@ func (f *FilterBuilder[T]) appendFilter(column, filterValue string) *FilterBuild
 	return f
 }
 
+// isOperator reports whether value is a PostgREST operator, optionally negated
+// ("not.eq") or with a modifier ("like(any)", "fts(english)").
 func isOperator(value string) bool {
+	value = strings.TrimPrefix(value, "not.")
+	if i := strings.IndexByte(value, '('); i > 0 && strings.HasSuffix(value, ")") {
+		value = value[:i]
+	}
 	for _, op := range filterOperators {
 		if op == value {
 			return true
@@ -199,7 +206,15 @@ func (f *FilterBuilder[T]) Overlaps(column string, value interface{}) *FilterBui
 		}
 		return f.appendFilter(column, fmt.Sprintf("ov.{%s}", strings.Join(strValues, ",")))
 	default:
-		return f
+		slice := reflect.ValueOf(value)
+		if slice.Kind() != reflect.Slice && slice.Kind() != reflect.Array {
+			return f
+		}
+		items := make([]interface{}, slice.Len())
+		for i := range items {
+			items[i] = slice.Index(i).Interface()
+		}
+		return f.Overlaps(column, items)
 	}
 }
 
