@@ -378,3 +378,38 @@ func TestClient_Rpc_HeadWithQueryParams(t *testing.T) {
 		assert.Equal(t, 200, response.Status)
 	}
 }
+
+func TestClient_SendsEachHeaderOnce(t *testing.T) {
+	c := NewClient("http://localhost:3000", "public", nil).SetApiKey("anon").SetAuthToken("user-a")
+	var sent []http.Header
+	c.Transport.Parent = roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+		sent = append(sent, req.Header.Clone())
+		return &http.Response{
+			StatusCode: 200,
+			Body:       io.NopCloser(strings.NewReader("[]")),
+			Header:     make(http.Header),
+		}, nil
+	})
+
+	_, err := c.From("users").Select("*", &SelectOptions{Count: "exact"}).Execute(context.Background())
+	assert.NoError(t, err)
+
+	override := c.From("users").Select("*", nil)
+	override.SetHeader("authorization", "Bearer user-b")
+	_, err = override.Execute(context.Background())
+	assert.NoError(t, err)
+
+	_, err = c.Rpc("fn", nil, nil).Execute(context.Background())
+	assert.NoError(t, err)
+	assert.NoError(t, c.PingWithError())
+
+	if assert.Len(t, sent, 4) {
+		for _, header := range sent {
+			assert.Equal(t, []string{"anon"}, header.Values("apikey"))
+			assert.Len(t, header.Values("Authorization"), 1)
+		}
+		assert.Equal(t, []string{"count=exact"}, sent[0].Values("Prefer"))
+		assert.Equal(t, "Bearer user-b", sent[1].Get("Authorization"))
+		assert.Equal(t, "Bearer user-a", sent[2].Get("Authorization"))
+	}
+}

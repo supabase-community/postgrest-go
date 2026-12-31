@@ -56,13 +56,10 @@ func NewBuilder[T any](client *Client, method string, url *url.URL, opts *Builde
 		client.Transport.mu.RUnlock()
 	}
 
-	// Copy additional headers
-	if opts.Headers != nil {
-		for key, values := range opts.Headers {
-			for _, val := range values {
-				b.headers.Add(key, val)
-			}
-		}
+	// Additional headers replace client headers of the same name; callers such
+	// as QueryBuilder pass a copy that already contains them.
+	for key, values := range opts.Headers {
+		b.headers[http.CanonicalHeaderKey(key)] = append([]string(nil), values...)
 	}
 
 	return b
